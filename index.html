@@ -321,6 +321,20 @@ function paintPlayer(o){
  ctx.beginPath();ctx.arc(-eyeDX-eyeR*.3,eyeY-eyeR*.35,eyeR*.32,0,Math.PI*2);ctx.arc(eyeDX-eyeR*.3,eyeY-eyeR*.35,eyeR*.32,0,Math.PI*2);ctx.fill()
  ctx.strokeStyle='rgba(23,35,63,.8)';ctx.lineWidth=Math.max(1.2,w*.045);ctx.lineCap='round'
  ctx.beginPath();ctx.arc(0,-h*.38,w*.12,0.15*Math.PI,0.85*Math.PI);ctx.stroke()
+ ctx.save()
+ roundRect(ctx,-w/2,-h,w,h,r);ctx.clip()
+ const shortsTop=-h*.28,bandH=h*.075
+ ctx.fillStyle='#ff6b81';ctx.fillRect(-w/2,shortsTop,w,h-shortsTop)
+ ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(-w/2,shortsTop,w,h*.04)
+ ctx.fillStyle='#ffe3e8';ctx.fillRect(-w/2,shortsTop,w,bandH)
+ ctx.fillStyle='rgba(255,255,255,.85)'
+ for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+  if(row===0&&col===1)continue
+  ctx.beginPath();ctx.arc(-w*.28+col*w*.28,shortsTop+bandH+h*(.06+row*.09),Math.max(1,w*.04),0,Math.PI*2);ctx.fill()
+ }
+ ctx.strokeStyle='rgba(120,25,45,.35)';ctx.lineWidth=Math.max(1,w*.035)
+ ctx.beginPath();ctx.moveTo(0,shortsTop+bandH);ctx.lineTo(0,0);ctx.stroke()
+ ctx.restore()
  ctx.restore()
 }
 
