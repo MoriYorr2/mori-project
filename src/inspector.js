@@ -1,4 +1,21 @@
 // Свойства — работай внутри этой функции-обёртки.
 (() => {
-  // Твой код
+  hooks.inspector = (root) => {
+    root.textContent = ''
+    const obj = selected()
+    if (!obj) {
+      const msg = document.createElement('p')
+      msg.textContent = 'Ничего не выбрано.'
+      root.appendChild(msg)
+      return
+    }
+    const show = (label, value) => {
+      const p = document.createElement('p')
+      p.textContent = label + ': ' + value
+      root.appendChild(p)
+    }
+    show('Имя', obj.name)
+    show('X', obj.x)
+    show('Y', obj.y)
+  }
 })();
