@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>Spark • мастерская</title>
+<style>
+body{background:#101627;color:#eef3ff;font:16px system-ui;margin:4vw}main{display:grid;grid-template-columns:1fr 640px 1fr;gap:14px;min-width:950px}section,aside,footer{background:#202b42;padding:16px;border-radius:12px}button,input,select{padding:7px;margin:4px;max-width:95%;border:0;border-radius:6px}button{background:#a5efcf;cursor:pointer}canvas{background:#172036;border-radius:12px}footer{margin-top:14px}small{color:#abbbd7}b{color:#ffcb72}
+</style>
+<h2>⚡ Spark / Мастерская 01</h2>
+<p><button id="play">▶ Играть</button><button id="stop">■ Стоп</button> <b id="mode"></b> <span id="hud"></span></p>
+<main><aside>Объекты<div id="editor"></div></aside><canvas width="640" height="360"></canvas><section>Свойства<div id="inspector"></div></section></main>
+<footer>Проекты <span id="storage"></span><p id="status"></p><small>Синий герой · зелёная платформа · золотые монеты. Стартовая версия — статичная сцена.</small></footer>
+<script>
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const box=(id,type,x,y,w,h,color)=>({id,name:id,type,x,y,w,h,color,vx:0,vy:0,grounded:false})
+const S={objects:[box('Hero','player',50,110,30,40,'#74adff'),box('Floor','platform',10,300,620,30,'#85e3b8'),box('A','coin',180,276,18,18,'#ffcb72'),box('B','coin',390,276,18,18,'#ffcb72')],selected:'Hero',playing:false,score:0,keys:new Set()}
+const hooks={}, selected=()=>S.objects.find(o=>o.id===S.selected)
+let backup
+function refresh(){
+ $('mode').textContent=S.playing?'Игра':'Редактор'
+ for(const k of ['editor','inspector','storage'])hooks[k]?.($(k))
+}
+$('play').onclick=()=>{if(S.playing)return;backup=structuredClone([S.objects,S.selected]);S.playing=true;S.score=0;S.keys.clear();refresh()}
+$('stop').onclick=()=>{if(!S.playing)return;[S.objects,S.selected]=backup;S.playing=false;S.score=0;S.keys.clear();$('hud').textContent='';refresh()}
+onkeydown=e=>{if(S.playing&&['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();S.keys.add(e.code)}}
+onkeyup=e=>S.keys.delete(e.code)
+onblur=()=>S.keys.clear()
+function draw(){
+ ctx.clearRect(0,0,640,360)
+ for(const o of S.objects){ctx.fillStyle=o.color;ctx.fillRect(o.x,o.y,o.w,o.h)}
+}
+let last=0
+function frame(t){
+ const dt=Math.min(.033,(t-last)/1000);last=t
+ if(S.playing){hooks.control?.(dt);if(hooks.physics)hooks.physics(dt);else for(const o of S.objects)o.x+=o.vx*dt;hooks.coins?.(dt)}
+ draw();if(!S.playing)hooks.overlay?.(ctx)
+ requestAnimationFrame(frame)
+}
+</script>
+<script src="src/editor.js"></script>
+<script src="src/inspector.js"></script>
+<script src="src/overlay.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/control.js"></script>
+<script src="src/coins.js"></script>
+<script src="src/storage.js"></script>
+<script>refresh();requestAnimationFrame(frame)</script>
