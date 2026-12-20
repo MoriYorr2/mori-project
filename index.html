@@ -1,35 +1,347 @@
-<!doctype html><meta charset="utf-8"><title>Spark • мастерская</title>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark • мастерская</title>
 <style>
-body{background:#101627;color:#eef3ff;font:16px system-ui;margin:4vw}main{display:grid;grid-template-columns:1fr 640px 1fr;gap:14px;min-width:950px}section,aside,footer{background:#202b42;padding:16px;border-radius:12px}button,input,select{padding:7px;margin:4px;max-width:95%;border:0;border-radius:6px}button{background:#a5efcf;cursor:pointer}canvas{background:#172036;border-radius:12px}footer{margin-top:14px}small{color:#abbbd7}b{color:#ffcb72}
+:root{
+  --bg:#080d1b;
+  --panel:rgba(22,31,54,.82);
+  --panel-2:rgba(30,42,73,.72);
+  --line:rgba(142,170,230,.18);
+  --text:#edf3ff;
+  --muted:#92a4c9;
+  --mint:#8ef0c4;
+  --mint-2:#52c79f;
+  --gold:#ffd166;
+  --blue:#7db5ff;
+  --danger:#ff7b8a;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;
+  padding:clamp(14px,3vw,32px);
+  background:
+    radial-gradient(1100px 620px at 12% -10%, rgba(83,134,255,.24), transparent 60%),
+    radial-gradient(900px 540px at 100% 0%, rgba(82,231,177,.14), transparent 55%),
+    radial-gradient(900px 620px at 50% 120%, rgba(128,90,255,.16), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font:16px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.app{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.topbar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  padding:16px 20px;border-radius:20px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:0 18px 50px rgba(0,0,0,.3);backdrop-filter:blur(12px);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+  width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(145deg,#8ef0c4,#5aa8ff);color:#071a2a;box-shadow:0 8px 24px rgba(90,168,255,.35);
+}
+.brand h1{margin:0;font-size:1.32rem;letter-spacing:.02em}
+.brand p{margin:0;color:var(--muted);font-size:.82rem}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button{
+  font:inherit;color:inherit;border:1px solid transparent;border-radius:10px;cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
+}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{padding:10px 16px;font-weight:700;font-size:.92rem;letter-spacing:.01em}
+.btn-play{background:linear-gradient(135deg,#a9f5d8,#61d9b3);color:#07231a;box-shadow:0 8px 22px rgba(82,199,159,.32)}
+.btn-play:hover:not(:disabled){box-shadow:0 10px 28px rgba(82,199,159,.45)}
+.btn-stop{background:rgba(255,123,138,.12);color:#ffc2ca;border-color:rgba(255,123,138,.32)}
+.btn-stop:hover:not(:disabled){background:rgba(255,123,138,.2)}
+.mode{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;
+  background:rgba(125,181,255,.12);border:1px solid rgba(125,181,255,.25);color:#bfd9ff;font-size:.82rem;font-weight:600;
+}
+.mode::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.mode.is-play{background:rgba(142,240,196,.12);border-color:rgba(142,240,196,.3);color:#bdf7df}
+.mode.is-play::before{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.hud{font-weight:700;color:var(--gold);font-size:.92rem;padding:0 4px;white-space:nowrap}
+.workspace{
+  display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,640px) minmax(190px,1fr);
+  gap:16px;align-items:start;
+}
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;
+  box-shadow:0 16px 42px rgba(0,0,0,.24);backdrop-filter:blur(10px);min-width:0;
+}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.panel-head h2{margin:0;font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%}
+.dot.mint{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.dot.gold{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.dot.blue{background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.panel-body{min-height:44px}
+.stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+.canvas-shell{
+  padding:6px;border-radius:18px;
+  background:linear-gradient(145deg,rgba(125,181,255,.28),rgba(142,240,196,.12));
+  box-shadow:0 24px 60px rgba(0,0,0,.38);
+}
+canvas{
+  display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:13px;background:#0c1224;
+  image-rendering:auto;touch-action:none;
+}
+.hint{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 4px;color:var(--muted);font-size:.8rem}
+.hint span{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+kbd{
+  display:inline-block;padding:2px 6px;border-radius:6px;border:1px solid rgba(142,170,230,.28);
+  background:rgba(255,255,255,.05);color:#dbe6ff;font:600 .74rem/1.35 inherit;
+}
+.obj-list{display:flex;flex-direction:column;gap:6px}
+.obj-row{display:flex;gap:6px;align-items:center}
+.obj-btn{
+  flex:1;min-width:0;text-align:left;padding:9px 10px;border-radius:10px;
+  background:rgba(255,255,255,.045);border-color:rgba(142,170,230,.12);color:var(--text);
+  font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.obj-btn::before{
+  content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px;
+  background:var(--muted);
+}
+.obj-btn[data-type="player"]::before{background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.obj-btn[data-type="platform"]::before{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.obj-btn[data-type="coin"]::before{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.obj-btn:hover:not(:disabled){background:rgba(255,255,255,.085);border-color:rgba(142,170,230,.24)}
+.obj-btn.is-selected{
+  background:linear-gradient(135deg,rgba(169,245,216,.96),rgba(97,217,179,.92));color:#06241a;
+  border-color:rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(82,199,159,.25);font-weight:700;
+}
+.obj-del{
+  flex:0 0 34px;width:34px;height:34px;padding:0;border-radius:10px;
+  background:rgba(255,123,138,.1);border-color:rgba(255,123,138,.25);color:#ffb3bc;font-size:.85rem;
+}
+.obj-del:hover:not(:disabled){background:rgba(255,123,138,.22)}
+.add-btn{
+  width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.84rem;font-weight:600;
+  background:rgba(142,240,196,.1);border-color:rgba(142,240,196,.28);color:#bff7e2;
+}
+.add-btn:hover:not(:disabled){background:rgba(142,240,196,.18)}
+.empty-hint,.inspector-empty{color:var(--muted);font-size:.86rem;margin:4px 0}
+.prop-list{display:flex;flex-direction:column;gap:5px}
+.prop-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.035);border:1px solid rgba(142,170,230,.08);
+}
+.prop-label{color:var(--muted);font-size:.82rem;white-space:nowrap}
+.prop-value{font-weight:600;font-size:.85rem;color:#f4f8ff;font-variant-numeric:tabular-nums;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.footer{padding:16px 20px}
+.footer .panel-head{margin-bottom:8px}
+.footer-body{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.storage-bar{display:flex;flex-wrap:wrap;gap:8px}
+.storage-bar button{
+  padding:9px 13px;border-radius:10px;font-size:.83rem;font-weight:600;
+  background:rgba(125,181,255,.1);border-color:rgba(125,181,255,.24);color:#cfe2ff;
+}
+.storage-bar button:hover:not(:disabled){background:rgba(125,181,255,.19)}
+.storage-bar input{display:none}
+.status{margin:0;min-height:1.2em;color:var(--mint);font-size:.84rem}
+.legend{margin:10px 0 0;color:var(--muted);font-size:.8rem}
+@media (max-width:1080px){
+  .workspace{grid-template-columns:1fr}
+  .stage{order:-1}
+  .canvas-shell{max-width:640px;width:100%;margin:0 auto}
+  .hint{max-width:640px;margin:0 auto;width:100%}
+  .panel-body{min-height:0}
+}
+@media (max-width:560px){
+  body{padding:10px}
+  .topbar{padding:12px 14px;border-radius:16px}
+  .brand h1{font-size:1.12rem}
+  .btn{padding:9px 12px;font-size:.85rem}
+  .panel{padding:12px;border-radius:14px}
+}
 </style>
-<h2>⚡ Spark / Мастерская 01</h2>
-<p><button id="play">▶ Играть</button><button id="stop">■ Стоп</button> <b id="mode"></b> <span id="hud"></span></p>
-<main><aside>Объекты<div id="editor"></div></aside><canvas width="640" height="360"></canvas><section>Свойства<div id="inspector"></div></section></main>
-<footer>Проекты <span id="storage"></span><p id="status"></p><small>Синий герой · зелёная платформа · золотые монеты. Стартовая версия — статичная сцена.</small></footer>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">⚡</div>
+      <div class="brand-text">
+        <h1>Spark</h1>
+        <p>мастерская мягкой физики</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="play" class="btn btn-play" type="button">▶ Играть</button>
+      <button id="stop" class="btn btn-stop" type="button">■ Стоп</button>
+      <span id="mode" class="mode">Редактор</span>
+      <span id="hud" class="hud"></span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel">
+      <div class="panel-head"><h2>Объекты</h2><span class="dot mint"></span></div>
+      <div id="editor" class="panel-body"></div>
+    </aside>
+
+    <section class="stage">
+      <div class="canvas-shell">
+        <canvas width="1280" height="720"></canvas>
+      </div>
+      <div class="hint">
+        <span><kbd>←</kbd><kbd>→</kbd> движение</span>
+        <span><kbd>Пробел</kbd> прыжок</span>
+        <span>В редакторе объекты можно перетаскивать мышью</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Свойства</h2><span class="dot gold"></span></div>
+      <div id="inspector" class="panel-body"></div>
+    </section>
+  </main>
+
+  <footer class="panel footer">
+    <div class="panel-head"><h2>Проект</h2><span class="dot blue"></span></div>
+    <div class="footer-body">
+      <div id="storage" class="storage-bar"></div>
+      <p id="status" class="status" role="status"></p>
+    </div>
+    <p class="legend">Синий желейный герой · зелёные платформы · золотые монеты. Мягкие отскоки, сжатие и растяжение при столкновениях.</p>
+  </footer>
+</div>
 <script>
-const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
-const box=(id,type,x,y,w,h,color)=>({id,name:id,type,x,y,w,h,color,vx:0,vy:0,grounded:false})
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const SCALE=2
+const box=(id,type,x,y,w,h,color)=>({id,name:id,type,x,y,w,h,color,vx:0,vy:0,grounded:false,sx:1,sy:1})
 const S={objects:[box('Hero','player',50,110,30,40,'#74adff'),box('Floor','platform',10,300,620,30,'#85e3b8'),box('A','coin',180,276,18,18,'#ffcb72'),box('B','coin',390,276,18,18,'#ffcb72')],selected:'Hero',playing:false,score:0,keys:new Set()}
 const hooks={}, selected=()=>S.objects.find(o=>o.id===S.selected)
 let backup
 function refresh(){
- $('mode').textContent=S.playing?'Игра':'Редактор'
+ const playing=S.playing
+ $('mode').textContent=playing?'Игра':'Редактор'
+ $('mode').classList.toggle('is-play',playing)
+ $('play').disabled=playing
+ $('stop').disabled=!playing
  for(const k of ['editor','inspector','storage'])hooks[k]?.($(k))
 }
-$('play').onclick=()=>{if(S.playing)return;backup=structuredClone([S.objects,S.selected]);S.playing=true;S.score=0;S.keys.clear();refresh()}
+$('play').onclick=()=>{if(S.playing)return;backup=structuredClone([S.objects,S.selected]);S.playing=true;S.score=0;S.keys.clear();$('hud').textContent='';refresh()}
 $('stop').onclick=()=>{if(!S.playing)return;[S.objects,S.selected]=backup;S.playing=false;S.score=0;S.keys.clear();$('hud').textContent='';refresh()}
 onkeydown=e=>{if(S.playing&&['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();S.keys.add(e.code)}}
 onkeyup=e=>S.keys.delete(e.code)
 onblur=()=>S.keys.clear()
-function draw(){
- ctx.clearRect(0,0,640,360)
- for(const o of S.objects){ctx.fillStyle=o.color;ctx.fillRect(o.x,o.y,o.w,o.h)}
+
+function roundRect(c,x,y,w,h,r){
+ r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2))
+ c.beginPath()
+ c.moveTo(x+r,y)
+ c.arcTo(x+w,y,x+w,y+h,r)
+ c.arcTo(x+w,y+h,x,y+h,r)
+ c.arcTo(x,y+h,x,y,r)
+ c.arcTo(x,y,x+w,y,r)
+ c.closePath()
 }
+
+function paintBackground(t){
+ const g=ctx.createLinearGradient(0,0,0,360)
+ g.addColorStop(0,'#121c38');g.addColorStop(.55,'#0c142b');g.addColorStop(1,'#091021')
+ ctx.fillStyle=g;ctx.fillRect(0,0,640,360)
+ const glow=ctx.createRadialGradient(120,36,0,120,36,280)
+ glow.addColorStop(0,'rgba(95,150,255,.22)');glow.addColorStop(1,'rgba(95,150,255,0)')
+ ctx.fillStyle=glow;ctx.fillRect(0,0,640,360)
+ const glow2=ctx.createRadialGradient(545,335,0,545,335,260)
+ glow2.addColorStop(0,'rgba(82,199,159,.16)');glow2.addColorStop(1,'rgba(82,199,159,0)')
+ ctx.fillStyle=glow2;ctx.fillRect(0,0,640,360)
+ ctx.fillStyle='rgba(160,190,255,.08)'
+ for(let y=24;y<360;y+=32){
+  for(let x=24;x<640;x+=32){
+   ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill()
+  }
+ }
+}
+
+function paintPlatform(o){
+ const jig=o._jig||0
+ const sx=1-jig*0.45, sy=1+jig
+ ctx.save()
+ ctx.translate(o.x+o.w/2,o.y)
+ ctx.scale(sx,sy)
+ const x=-o.w/2,y=0,w=o.w,h=o.h,r=Math.min(12,h/2+4)
+ ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=12;ctx.shadowOffsetY=6
+ roundRect(ctx,x,y,w,h,r);ctx.fillStyle=o.color;ctx.fill()
+ ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0
+ const shade=ctx.createLinearGradient(0,0,0,h)
+ shade.addColorStop(0,'rgba(255,255,255,.38)');shade.addColorStop(.35,'rgba(255,255,255,.04)');shade.addColorStop(1,'rgba(6,30,25,.34)')
+ ctx.fillStyle=shade;ctx.fill()
+ const inset=Math.min(14,w*0.2)
+ if(w>inset*2){
+  ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1.5;ctx.lineCap='round'
+  ctx.beginPath();ctx.moveTo(x+inset,y+4);ctx.lineTo(x+w-inset,y+4);ctx.stroke()
+ }
+ ctx.restore()
+}
+
+function paintCoin(o,t){
+ const cx=o.x+o.w/2, cy=o.y+o.h/2+Math.sin(t/380+(o.x+o.y)*0.015)*2.5
+ const r=Math.min(o.w,o.h)/2
+ ctx.save()
+ ctx.shadowColor='rgba(255,209,102,.55)';ctx.shadowBlur=16
+ const g=ctx.createRadialGradient(cx-r*.35,cy-r*.4,r*.15,cx,cy,r)
+ g.addColorStop(0,'#fff4bf');g.addColorStop(.45,o.color||'#ffcb72');g.addColorStop(1,'#e39a2f')
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill()
+ ctx.shadowBlur=0
+ ctx.lineWidth=Math.max(1.5,r*.14);ctx.strokeStyle='rgba(255,255,255,.55)'
+ ctx.beginPath();ctx.arc(cx,cy,r*.72,0,Math.PI*2);ctx.stroke()
+ ctx.fillStyle='rgba(255,255,255,.8)'
+ ctx.beginPath();ctx.ellipse(cx-r*.35,cy-r*.42,r*.22,r*.13,-.6,0,Math.PI*2);ctx.fill()
+ ctx.restore()
+}
+
+function paintPlayer(o){
+ const sx=o.sx??1, sy=o.sy??1
+ ctx.save()
+ ctx.translate(o.x+o.w/2,o.y+o.h)
+ ctx.scale(sx,sy)
+ const w=o.w,h=o.h,r=Math.min(w,h)*.42
+ ctx.shadowColor='rgba(80,145,255,.45)';ctx.shadowBlur=18;ctx.shadowOffsetY=4
+ roundRect(ctx,-w/2,-h,w,h,r);ctx.fillStyle=o.color;ctx.fill()
+ ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0
+ const g=ctx.createLinearGradient(0,-h,0,0)
+ g.addColorStop(0,'rgba(255,255,255,.45)');g.addColorStop(.45,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(15,35,90,.30)')
+ ctx.fillStyle=g;ctx.fill()
+ ctx.fillStyle='rgba(255,255,255,.34)'
+ ctx.beginPath();ctx.ellipse(-w*.18,-h*.72,w*.16,h*.09,-.5,0,Math.PI*2);ctx.fill()
+ const eyeY=-h*.56, eyeDX=w*.19, eyeR=Math.max(1.8,w*.055)
+ ctx.fillStyle='#17233f'
+ ctx.beginPath();ctx.arc(-eyeDX,eyeY,eyeR,0,Math.PI*2);ctx.arc(eyeDX,eyeY,eyeR,0,Math.PI*2);ctx.fill()
+ ctx.fillStyle='rgba(255,255,255,.85)'
+ ctx.beginPath();ctx.arc(-eyeDX-eyeR*.3,eyeY-eyeR*.35,eyeR*.32,0,Math.PI*2);ctx.arc(eyeDX-eyeR*.3,eyeY-eyeR*.35,eyeR*.32,0,Math.PI*2);ctx.fill()
+ ctx.strokeStyle='rgba(23,35,63,.8)';ctx.lineWidth=Math.max(1.2,w*.045);ctx.lineCap='round'
+ ctx.beginPath();ctx.arc(0,-h*.38,w*.12,0.15*Math.PI,0.85*Math.PI);ctx.stroke()
+ ctx.restore()
+}
+
+function draw(t){
+ const now=t||0
+ ctx.setTransform(SCALE,0,0,SCALE,0,0)
+ ctx.clearRect(0,0,640,360)
+ ctx.imageSmoothingEnabled=true
+ paintBackground(now)
+ for(const o of S.objects)if(o.type==='platform')paintPlatform(o)
+ for(const o of S.objects)if(o.type==='coin')paintCoin(o,now)
+ for(const o of S.objects)if(o.type==='player')paintPlayer(o)
+ for(const o of S.objects)if(!['platform','coin','player'].includes(o.type)){ctx.fillStyle=o.color;ctx.fillRect(o.x,o.y,o.w,o.h)}
+}
+
 let last=0
 function frame(t){
  const dt=Math.min(.033,(t-last)/1000);last=t
  if(S.playing){hooks.control?.(dt);if(hooks.physics)hooks.physics(dt);else for(const o of S.objects)o.x+=o.vx*dt;hooks.coins?.(dt)}
- draw();if(!S.playing)hooks.overlay?.(ctx)
+ draw(t)
+ if(!S.playing)hooks.overlay?.(ctx)
  requestAnimationFrame(frame)
 }
 </script>
@@ -41,3 +353,5 @@ function frame(t){
 <script src="src/coins.js"></script>
 <script src="src/storage.js"></script>
 <script>refresh();requestAnimationFrame(frame)</script>
+</body>
+</html>

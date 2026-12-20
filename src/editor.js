@@ -12,57 +12,69 @@
   }
 
   function addPlatform() {
+    if (S.playing) return
     S.objects.push(box(nextPlatformId(), 'platform', 10, 300, 60, 16, '#85e3b8'))
     refresh()
   }
 
   function removeObject(id) {
+    if (S.playing) return
     S.objects = S.objects.filter(o => o.id !== id)
     if (S.selected === id) S.selected = 'Hero'
     refresh()
   }
 
-  function rowFor(name) {
-    const wrap = document.createElement('div')
-    wrap.style.display = 'flex'
-    wrap.style.alignItems = 'center'
-    wrap.style.gap = '4px'
-    const btn = document.createElement('button')
-    btn.textContent = name
-    btn.style.flex = '1'
-    btn.style.minWidth = '0'
-    btn.style.whiteSpace = 'nowrap'
-    wrap.appendChild(btn)
-    return { wrap, btn }
-  }
-
   hooks.editor = root => {
     root.textContent = ''
+    const list = document.createElement('div')
+    list.className = 'obj-list'
+
     for (const o of S.objects) {
-      const { wrap, btn } = rowFor(o.name + ' · ' + o.type)
-      if (o.id === S.selected) { btn.style.outline = '2px solid #ffcb72'; btn.style.background = '#c9f5df' }
-      btn.onclick = () => { if (S.playing) return; S.selected = o.id; refresh() }
-      wrap.appendChild(btn)
+      const row = document.createElement('div')
+      row.className = 'obj-row'
+
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'obj-btn' + (o.id === S.selected ? ' is-selected' : '')
+      btn.dataset.type = o.type
+      btn.textContent = o.name + ' · ' + o.type
+      btn.disabled = S.playing
+      btn.onclick = () => {
+        if (S.playing) return
+        S.selected = o.id
+        refresh()
+      }
+      row.appendChild(btn)
+
       if (o.type !== 'player' && !S.playing && o.id !== 'Hero') {
         const del = document.createElement('button')
+        del.type = 'button'
+        del.className = 'obj-del'
         del.textContent = '✕'
         del.title = 'Удалить ' + o.name
-        del.onclick = () => { if (S.playing) return; removeObject(o.id) }
-        wrap.appendChild(del)
+        del.onclick = () => removeObject(o.id)
+        row.appendChild(del)
       }
-      root.appendChild(wrap)
+
+      list.appendChild(row)
     }
+
+    root.appendChild(list)
+
     if (!S.playing) {
       const add = document.createElement('button')
-      add.textContent = '+ платформа'
+      add.type = 'button'
+      add.className = 'add-btn'
+      add.textContent = '+ Добавить платформу'
       add.onclick = addPlatform
       root.appendChild(add)
     }
+
     if (S.objects.length === 0 && !S.playing) {
       const hint = document.createElement('div')
+      hint.className = 'empty-hint'
       hint.textContent = 'Нет объектов.'
-      hint.style.color = '#abbbd7'
       root.appendChild(hint)
     }
   }
-})()
+})();
