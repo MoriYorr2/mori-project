@@ -59,6 +59,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn-play:hover:not(:disabled){box-shadow:0 10px 28px rgba(82,199,159,.45)}
 .btn-stop{background:rgba(255,123,138,.12);color:#ffc2ca;border-color:rgba(255,123,138,.32)}
 .btn-stop:hover:not(:disabled){background:rgba(255,123,138,.2)}
+.btn-party{background:linear-gradient(135deg,#ff8bd8,#ffd166);color:#2a0b2e;box-shadow:0 8px 22px rgba(255,139,216,.3)}
+.btn-party:hover:not(:disabled){box-shadow:0 10px 28px rgba(255,139,216,.45)}
 .mode{
   display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;
   background:rgba(125,181,255,.12);border:1px solid rgba(125,181,255,.25);color:#bfd9ff;font-size:.82rem;font-weight:600;
@@ -147,6 +149,34 @@ kbd{
 .storage-bar input{display:none}
 .status{margin:0;min-height:1.2em;color:var(--mint);font-size:.84rem}
 .legend{margin:10px 0 0;color:var(--muted);font-size:.8rem}
+body.party-on{overflow:hidden}
+.party-screen{
+  position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(120deg,#ff3cac,#784ba0,#2b86c5,#00d2a8,#ffd166,#ff3cac);
+  background-size:400% 400%;animation:partyBg 7s ease infinite;
+}
+.party-screen[hidden]{display:none}
+.party-screen::before{
+  content:"";position:absolute;inset:-50%;opacity:.22;
+  background:conic-gradient(from 0deg,rgba(255,255,255,.9),transparent,rgba(255,255,255,.9),transparent);
+  animation:partySpin 8s linear infinite;pointer-events:none;
+}
+#party-confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;background:transparent;border-radius:0;aspect-ratio:auto}
+.party-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;text-align:center;max-width:100vw}
+.party-sub{font-size:clamp(.85rem,2vw,1.35rem);font-weight:800;letter-spacing:.35em;text-transform:uppercase;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.party-title{
+  font-size:clamp(1.9rem,9.5vw,10rem);font-weight:900;line-height:.95;letter-spacing:.05em;white-space:nowrap;
+  color:#fff;text-shadow:0 0 18px rgba(255,255,255,.9),0 0 55px rgba(255,90,200,.9),0 10px 0 rgba(40,10,90,.4);
+  animation:partyTitle .55s ease-in-out infinite alternate;user-select:none;
+}
+.party-exit{
+  padding:12px 24px;border-radius:999px;font-weight:800;font-size:.95rem;
+  background:rgba(20,10,40,.55);color:#fff;border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(8px);
+}
+.party-exit:hover{background:rgba(20,10,40,.75)}
+@keyframes partyBg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes partySpin{to{transform:rotate(360deg)}}
+@keyframes partyTitle{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.07) rotate(2deg)}}
 @media (max-width:1080px){
   .workspace{grid-template-columns:1fr}
   .stage{order:-1}
@@ -176,6 +206,7 @@ kbd{
     <div class="toolbar">
       <button id="play" class="btn btn-play" type="button">▶ Играть</button>
       <button id="stop" class="btn btn-stop" type="button">■ Стоп</button>
+      <button id="party" class="btn btn-party" type="button" aria-pressed="false">Вечеринка</button>
       <span id="mode" class="mode">Редактор</span>
       <span id="hud" class="hud"></span>
     </div>
@@ -212,6 +243,14 @@ kbd{
     </div>
     <p class="legend">Синий желейный герой · зелёные платформы · золотые монеты. Мягкие отскоки, сжатие и растяжение при столкновениях.</p>
   </footer>
+  <div id="party-screen" class="party-screen" hidden aria-hidden="true">
+    <canvas id="party-confetti"></canvas>
+    <div class="party-content">
+      <div class="party-sub">Режим вечеринки</div>
+      <div class="party-title">КУЛЬМОЛЬДЛА</div>
+      <button id="party-exit" class="party-exit" type="button">Выйти</button>
+    </div>
+  </div>
 </div>
 <script>
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
@@ -353,5 +392,114 @@ function frame(t){
 <script src="src/coins.js"></script>
 <script src="src/storage.js"></script>
 <script>refresh();requestAnimationFrame(frame)</script>
+<script>
+(() => {
+  const screen = $('party-screen');
+  const toggle = $('party');
+  const exit = $('party-exit');
+  const confettiCanvas = $('party-confetti');
+  const pctx = confettiCanvas.getContext('2d');
+  const COLORS = ['#8ef0c4', '#ffd166', '#7db5ff', '#ff7ba8', '#c59bff', '#ffffff'];
+  let active = false;
+  let raf = 0;
+  let pieces = [];
+  let dpr = 1;
+  let lastT = 0;
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    confettiCanvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    confettiCanvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+  };
+
+  const makeConfetti = () => {
+    pieces = Array.from({ length: 170 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * -window.innerHeight,
+      w: 6 + Math.random() * 8,
+      h: 8 + Math.random() * 12,
+      vx: -55 + Math.random() * 110,
+      vy: 120 + Math.random() * 240,
+      rot: Math.random() * Math.PI * 2,
+      vr: -5 + Math.random() * 10,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+    }));
+  };
+
+  const loop = t => {
+    if (!active) return;
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (const c of pieces) {
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.rot += c.vr * dt;
+      if (c.y > window.innerHeight + 24) {
+        c.y = -24;
+        c.x = Math.random() * window.innerWidth;
+      }
+      if (c.x < -24) c.x = window.innerWidth + 24;
+      if (c.x > window.innerWidth + 24) c.x = -24;
+      pctx.save();
+      pctx.translate(c.x, c.y);
+      pctx.rotate(c.rot);
+      pctx.fillStyle = c.color;
+      pctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      pctx.restore();
+    }
+    raf = requestAnimationFrame(loop);
+  };
+
+  const start = () => {
+    if (active) return;
+    active = true;
+    screen.hidden = false;
+    screen.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('party-on');
+    toggle.setAttribute('aria-pressed', 'true');
+    resize();
+    makeConfetti();
+    lastT = 0;
+    raf = requestAnimationFrame(loop);
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      try {
+        const p = el.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) {}
+    }
+  };
+
+  const stop = () => {
+    if (!active) return;
+    active = false;
+    screen.hidden = true;
+    screen.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('party-on');
+    toggle.setAttribute('aria-pressed', 'false');
+    cancelAnimationFrame(raf);
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try {
+        const p = document.exitFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      } catch (err) {}
+    }
+  };
+
+  toggle.onclick = () => active ? stop() : start();
+  exit.onclick = stop;
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && active) stop();
+  });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Escape' && active) stop();
+  });
+  window.addEventListener('resize', () => {
+    if (active) resize();
+  });
+})();
+</script>
 </body>
 </html>
